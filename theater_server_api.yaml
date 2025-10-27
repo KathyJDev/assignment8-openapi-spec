@@ -1,0 +1,166 @@
+openapi: 3.0.4
+info:
+  title: Assignment 8 - Theater Server API
+  version: 0.1.9
+  description: >
+    This is a Theater Server API for an online movie ticket booking system. It includes features to view a list of movies and their showtimes, check seat availability for a specific showtime, reserve seats, and cancel seat reservations.
+
+servers:
+  - url: https://theaterserver.swagger.io/api/v1
+  
+tags:
+  - name: movies
+    description: Everything related to movies
+  - name: reservations
+    description: Operations related to reserving and cancelling seats
+
+paths:
+  /movies:
+    get:
+      tags: [movies]
+      summary: Returns the list of available movies and their showtimes.
+      parameters:
+        - name: date
+          in: query
+          description: Filter to get movies showing on a specific date
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of movies and their showtimes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movie"
+        '404':
+          description: No movies found for the given date
+
+  /movies/{movieId}/seats:
+    get:
+      tags: [movies]
+      summary: Get the available seats for a movie showtime
+      parameters:
+        - name: movieId
+          in: path
+          required: true
+          description: ID of the movie
+          schema:
+            type: string
+        - name: showtime
+          in: query
+          required: true
+          description: Specific showtime to check
+          schema:
+            type: string
+            format: date-time
+            example: "2025-10-24T19:30:00Z"
+      responses:
+        '200':
+          description: List of available seats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Showtime"
+        '404':
+          description: Showtime not found or invalid movie ID
+
+  /reservations:
+    post:
+      tags: [reservations]
+      summary: Reserve seats for a specific movie showtime
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationRequest"
+              
+      responses:
+        '200':
+          description: Seats successfully reserved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+        '409':
+          description: One or more selected seats are already reserved
+
+  /reservations/{reservationId}:
+    delete:
+      tags: [reservations]
+      summary: Cancel a seat reservation
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          description: ID of the seat reservation to cancel
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reservation successfully cancelled
+        '400':
+          description: Invalid reservation ID
+        '404':
+          description: Reservation not found
+
+components:
+  schemas:
+    Movie:
+      type: object
+      properties:
+        movieId:
+          type: string
+        title:
+          type: string
+        showtimes:
+          type: array
+          description: List of available showtimes and seat availability
+          items:
+            $ref: "#/components/schemas/Showtime"
+            
+    Showtime:
+      type: object
+      properties:
+        time:
+          type: string
+          format: date-time
+          example: "2025-10-24T19:30:00Z"
+        availableSeats:
+          type: array
+          items:
+            type: string
+          example: ["A1", "A2", "B5"]
+          description: List of currently available seat identifiers
+
+    ReservationRequest:
+      type: object
+      required:
+        - movieId
+        - showtime
+        - seats
+      properties:
+        movieId:
+          type: string
+        showtime:
+          type: string
+          format: date-time
+          example: "2025-10-24T19:30:00Z"
+        seats:
+          type: array
+          items:
+            type: string
+          example: ["A1", "A2", "B5"]
+    
+    ReservationResponse:
+      type: object
+      properties:
+        reservationId:
+          type: string
+        status:
+          type: string
+          example: "reserved"
